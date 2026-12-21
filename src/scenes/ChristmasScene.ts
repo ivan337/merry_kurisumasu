@@ -1,39 +1,53 @@
 import Phaser from 'phaser';
 
-const TREE_ART = [
-  '         ★         ',
-  '         ▲         ',
-  '        ▲▲▲        ',
-  '       ▲▲▲▲▲       ',
-  '      ▲▲▲▲▲▲▲      ',
-  '     ▲▲▲▲▲▲▲▲▲     ',
-  '    ▲▲▲▲▲▲▲▲▲▲▲    ',
-  '   ▲▲▲▲▲▲▲▲▲▲▲▲▲   ',
-  '  ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲  ',
-  ' ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ ',
-  '        ▲▲▲        ',
-  '       ▲▲▲▲▲       ',
-  '      ▲▲▲▲▲▲▲      ',
-  '     ▲▲▲▲▲▲▲▲▲     ',
-  '    ▲▲▲▲▲▲▲▲▲▲▲    ',
-  '   ▲▲▲▲▲▲▲▲▲▲▲▲▲   ',
-  '  ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲  ',
-  ' ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲ ',
-  '▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲',
-  '        ███        ',
-  '        ███        ',
-  '       █████       ',
+// Только ASCII-символы с клавиатуры (eng раскладка)
+// Ёлка строится посимвольно на невидимой сетке
+
+const TREE_MAP: string[] = [
+  '          *          ',
+  '         /|\\         ',
+  '        / * \\        ',
+  '       / * * \\       ',
+  '      / * * * \\      ',
+  '     / * * * * \\     ',
+  '    / * * * * * \\    ',
+  '   / * * * * * * \\   ',
+  '  / * * * * * * * \\  ',
+  ' / * * * * * * * * \\ ',
+  '/___________________\\',
+  '        / * \\        ',
+  '       / * * \\       ',
+  '      / * * * \\      ',
+  '     / * * * * \\     ',
+  '    / * * * * * \\    ',
+  '   / * * * * * * \\   ',
+  '  / * * * * * * * \\  ',
+  ' / * * * * * * * * \\ ',
+  '/___________________\\',
+  '         |||         ',
+  '         |||         ',
+  '        |||||        ',
 ];
 
-const ORNAMENT_CHARS = ['●', '◆', '★', '○', '♦', '✦'];
+// Символы-огоньки (только keyboard ASCII)
+const ORNAMENT_CHARS = ['@', '&', '%', '~', '+', 'o', 'O', '#'];
 const ORNAMENT_COLORS = [
-  0xff4444, 0x44ff44, 0x4444ff, 0xffff44,
-  0xff44ff, 0x44ffff, 0xff8800, 0xff69b4,
-  0xffd700, 0x00ff88,
+  '#ff4444', '#44ff44', '#4444ff', '#ffff44',
+  '#ff44ff', '#44ffff', '#ff8800', '#ff69b4',
+  '#ffd700', '#00ff88',
 ];
+
+// Сетка: невидимая, но каждый символ привязан к ячейке
+const CELL_W = 16; // ширина ячейки в пикселях
+const CELL_H = 22; // высота ячейки в пикселях
+
+interface Ornament {
+  text: Phaser.GameObjects.Text;
+  baseColor: string;
+}
 
 export class ChristmasScene extends Phaser.Scene {
-  private starText!: Phaser.GameObjects.Text;
+  private ornaments: Ornament[] = [];
 
   constructor() {
     super({ key: 'ChristmasScene' });
@@ -42,101 +56,106 @@ export class ChristmasScene extends Phaser.Scene {
   create() {
     const { width, height } = this.scale;
 
-    // Calculate tree position
-    const fontSize = Math.min(Math.floor(width / 30), 22);
-    const treeWidth = TREE_ART[0].length * fontSize * 0.6;
-    const treeHeight = TREE_ART.length * fontSize * 1.2;
-    const startX = (width - treeWidth) / 2;
-    const startY = (height - treeHeight) / 2;
+    // Масштабируем сетку под экран
+    const treeW = TREE_MAP[0].length * CELL_W;
+    const treeH = TREE_MAP.length * CELL_H;
+    const scale = Math.min((width * 0.85) / treeW, (height * 0.8) / treeH, 2);
 
-    // Render ASCII tree
-    this.renderTree(startX, startY, fontSize);
+    const offsetX = (width - treeW * scale) / 2;
+    const offsetY = (height - treeH * scale) / 2;
 
-    // Add ornaments
-    this.addOrnaments(startX, startY, fontSize);
+    // Рендерим дерево по сетке
+    this.renderGridTree(offsetX, offsetY, scale);
 
-    // Animate star
-    this.animateStar(startX, startY, fontSize);
+    // Размещаем огоньки по сетке
+    this.placeOrnaments(offsetX, offsetY, scale);
   }
 
-  private renderTree(startX: number, startY: number, fontSize: number) {
-    TREE_ART.forEach((line, rowIndex) => {
-      const text = this.add.text(startX, startY + rowIndex * fontSize * 1.2, line, {
-        fontSize: `${fontSize}px`,
-        fontFamily: 'Courier New, monospace',
-        color: '#00aa00',
-      });
+  private renderGridTree(offsetX: number, offsetY: number, scale: number) {
+    const fontSize = Math.round(CELL_H * scale * 0.85);
 
-      // Color the trunk
-      if (rowIndex >= 19) {
-        text.setColor('#8B4513');
-      }
-    });
-  }
+    for (let row = 0; row < TREE_MAP.length; row++) {
+      const line = TREE_MAP[row];
 
-  private addOrnaments(startX: number, startY: number, fontSize: number) {
-    const treeAreaRows = [3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18];
+      for (let col = 0; col < line.length; col++) {
+        const ch = line[col];
+        if (ch === ' ') continue; // пустые ячейки сетки не рендерим
 
-    treeAreaRows.forEach((row) => {
-      const line = TREE_ART[row];
-      const startIdx = line.indexOf('▲');
-      const endIdx = line.lastIndexOf('▲');
-      if (startIdx === -1) return;
+        const x = offsetX + col * CELL_W * scale;
+        const y = offsetY + row * CELL_H * scale;
 
-      const width = endIdx - startIdx;
-      const numOrnaments = Math.floor(width / 4) + 1;
-      const charWidth = fontSize * 0.6;
+        let color = '#33aa33'; // иголки
 
-      for (let i = 0; i < numOrnaments; i++) {
-        const col = startIdx + Math.floor(Math.random() * width);
-        const color = ORNAMENT_COLORS[Math.floor(Math.random() * ORNAMENT_COLORS.length)];
-        const char = ORNAMENT_CHARS[Math.floor(Math.random() * ORNAMENT_CHARS.length)];
+        if (ch === '*') {
+          // Случайно решаем — это иголка или потом заменится на огонёк
+          color = '#228822';
+        } else if (ch === '/') {
+          color = '#33aa33';
+        } else if (ch === '\\') {
+          color = '#33aa33';
+        } else if (ch === '_') {
+          color = '#33aa33';
+        } else if (ch === '|') {
+          color = '#8B4513'; // ствол
+        } else if (ch === '@' || ch === '&' || ch === '%' || ch === '~' || ch === '+' || ch === 'o' || ch === 'O' || ch === '#') {
+          // Огоньки — обработаются отдельно
+          continue;
+        }
 
-        const x = startX + col * charWidth;
-        const y = startY + row * fontSize * 1.2;
-
-        const text = this.add.text(x, y, char, {
+        this.add.text(x, y, ch, {
           fontSize: `${fontSize}px`,
           fontFamily: 'Courier New, monospace',
-          color: `#${color.toString(16).padStart(6, '0')}`,
-        });
-
-        // Blink animation
-        this.tweens.add({
-          targets: text,
-          alpha: { from: 1, to: 0.2 },
-          scaleX: { from: 1, to: 0.8 },
-          scaleY: { from: 1, to: 0.8 },
-          duration: 500 + Math.random() * 1500,
-          yoyo: true,
-          repeat: -1,
-          delay: Math.random() * 1000,
-          ease: 'Sine.easeInOut',
+          color,
         });
       }
-    });
+    }
   }
 
-  private animateStar(startX: number, startY: number, fontSize: number) {
-    const charWidth = fontSize * 0.6;
-    const starX = startX + 9 * charWidth;
-    const starY = startY;
+  private placeOrnaments(offsetX: number, offsetY: number, scale: number) {
+    const fontSize = Math.round(CELL_H * scale * 0.85);
 
-    this.starText = this.add.text(starX, starY, '★', {
-      fontSize: `${fontSize * 1.4}px`,
-      fontFamily: 'Courier New, monospace',
-      color: '#ffd700',
-    });
+    // Определяем какие ячейки со '*' можно заменить на огоньки
+    const candidates: { row: number; col: number }[] = [];
 
-    // Star pulsing
-    this.tweens.add({
-      targets: this.starText,
-      scaleX: { from: 1, to: 1.3 },
-      scaleY: { from: 1, to: 1.3 },
-      duration: 800,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
+    for (let row = 0; row < TREE_MAP.length; row++) {
+      const line = TREE_MAP[row];
+      for (let col = 0; col < line.length; col++) {
+        if (line[col] === '*') {
+          candidates.push({ row, col });
+        }
+      }
+    }
+
+    // Выбираем ~30% звёздочек как огоньки
+    const shuffled = Phaser.Utils.Array.Shuffle(candidates.slice());
+    const numOrnaments = Math.floor(shuffled.length * 0.3);
+
+    for (let i = 0; i < numOrnaments; i++) {
+      const { row, col } = shuffled[i];
+      const char = ORNAMENT_CHARS[Math.floor(Math.random() * ORNAMENT_CHARS.length)];
+      const color = ORNAMENT_COLORS[Math.floor(Math.random() * ORNAMENT_COLORS.length)];
+
+      const x = offsetX + col * CELL_W * scale;
+      const y = offsetY + row * CELL_H * scale;
+
+      const text = this.add.text(x, y, char, {
+        fontSize: `${fontSize}px`,
+        fontFamily: 'Courier New, monospace',
+        color,
+      });
+
+      this.ornaments.push({ text, baseColor: color });
+
+      // Мигание
+      this.tweens.add({
+        targets: text,
+        alpha: { from: 1, to: 0.15 },
+        duration: 400 + Math.random() * 1200,
+        yoyo: true,
+        repeat: -1,
+        delay: Math.random() * 1000,
+        ease: 'Sine.easeInOut',
+      });
+    }
   }
 }
