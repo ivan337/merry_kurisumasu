@@ -24,9 +24,9 @@ const TREE_MAP: string[] = [
   '  / * * * * * * * \\  ',
   ' / * * * * * * * * \\ ',
   '/___________________\\',
-  '         |||         ',
-  '         |||         ',
-  '        |||||        ',
+  '         HHH         ',
+  '         HHH         ',
+  '        HHHHH        ',
 ];
 
 // Символы-огоньки (только keyboard ASCII)
@@ -95,8 +95,8 @@ export class ChristmasScene extends Phaser.Scene {
           color = '#33aa33';
         } else if (ch === '_') {
           color = '#33aa33';
-        } else if (ch === '|') {
-          color = '#8B4513'; // ствол
+        } else if (ch === 'H') {
+          color = '#8B4513'; // ствол из букв H
         } else if (ch === '@' || ch === '&' || ch === '%' || ch === '~' || ch === '+' || ch === 'o' || ch === 'O' || ch === '#') {
           // Огоньки — обработаются отдельно
           continue;
